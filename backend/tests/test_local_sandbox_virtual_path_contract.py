@@ -187,10 +187,10 @@ def _host_dir(sbx, container_path: str) -> str:
 
 def test_grep_lines_show_virtual_paths_that_write_file_stored_as_host_paths(provider):
     sbx = provider.get(provider.acquire("alpha"))
-    host_workspace = _host_dir(sbx, "/mnt/user-data/workspace")
+    host_workspace = Path(_host_dir(sbx, "/mnt/user-data/workspace"))
     sbx.write_file("/mnt/user-data/workspace/run.py", 'DATA = "/mnt/user-data/workspace/data.csv"\n')
     # Pin the scenario: a code file stores the host path on disk.
-    assert host_workspace in (Path(host_workspace) / "run.py").read_text()
+    assert (host_workspace / "data.csv").as_posix() in (host_workspace / "run.py").read_text(encoding="utf-8")
 
     # A fresh sandbox over the same mounts stands in for a Gateway restart or an
     # LRU eviction, which forgets which files write_file wrote.
@@ -224,12 +224,12 @@ def test_grep_lines_keep_filenames_that_the_path_scanner_cuts_at_punctuation(pro
 
 def test_grep_line_is_shortened_after_host_paths_become_virtual(provider):
     sbx = provider.get(provider.acquire("alpha"))
-    host_workspace = _host_dir(sbx, "/mnt/user-data/workspace")
+    host_workspace = Path(_host_dir(sbx, "/mnt/user-data/workspace"))
     # The host path straddles the summary cut; shortening first would keep a
     # fragment of it that no longer matches a mount.
     shown = f'{"#" * 150} "/mnt/user-data/workspace/data.csv" {"y" * 60}'
     sbx.write_file("/mnt/user-data/workspace/long.py", shown + "\n")
-    assert host_workspace in (Path(host_workspace) / "long.py").read_text()
+    assert (host_workspace / "data.csv").as_posix() in (host_workspace / "long.py").read_text(encoding="utf-8")
 
     matches, _ = sbx.grep("/mnt/user-data/workspace", "data.csv", literal=True)
 
